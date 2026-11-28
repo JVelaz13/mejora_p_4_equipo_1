@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar, MapPin, Users, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Users, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import { MENSAJES_RESULTADO } from '../utils/eventiaLogic';
 
 /**
- * UI-03: Detalle de Evento e Inscripción (RF-012, RF-014, RN-002, RFG-002 / COMP-05)
- * Descuenta cupo en tiempo real y bloquea automáticamente cuando cupo_disponible === 0.
+ * UI-03: Detalle de Evento, Inscripción y Cancelación (RF-012, RF-014, RF-015, RN-002, CU-05, RFG-002 / COMP-05)
+ * - Descuenta cupo en tiempo real y bloquea automáticamente cuando cupo_disponible === 0.
+ * - HU-01: si el participante activo ya está inscrito, puede cancelar y el lugar se libera de inmediato.
+ * Recorrido de cancelación: Cartelera (UI-02) -> Detalle (clic 1) -> Cancelar mi inscripción (clic 2).
  */
 export default function UI03_DetalleInscripcion({
   evento,
   usuario,
   yaInscrito,
   onInscribir,
+  onCancelar,
   onVolver,
   onIrALogin,
 }) {
   const [folio, setFolio] = useState('');
+  const [aviso, setAviso] = useState(null); // { tipo: 'warning' | 'error', texto }
 
   if (!evento) {
     return (
@@ -35,9 +40,28 @@ export default function UI03_DetalleInscripcion({
       onIrALogin();
       return;
     }
-    const ok = onInscribir(evento.id_evento);
-    if (ok) {
+    const resultado = onInscribir(evento.id_evento);
+    if (resultado.ok) {
       setFolio(`EV-${evento.id_evento}-${usuario.matricula || 'BUAP'}`);
+      setAviso(null);
+    } else {
+      setAviso({
+        tipo: 'error',
+        texto: MENSAJES_RESULTADO[resultado.codigo] || 'No fue posible completar la inscripción.',
+      });
+    }
+  };
+
+  const handleCancelar = () => {
+    const resultado = onCancelar(evento.id_evento);
+    if (resultado.ok) {
+      setFolio('');
+      setAviso({ tipo: 'warning', texto: MENSAJES_RESULTADO[resultado.codigo] });
+    } else {
+      setAviso({
+        tipo: 'error',
+        texto: MENSAJES_RESULTADO[resultado.codigo] || 'No fue posible cancelar la inscripción.',
+      });
     }
   };
 
@@ -98,17 +122,33 @@ export default function UI03_DetalleInscripcion({
           </div>
         </div>
 
+        {/* Avisos de resultado (cancelación exitosa o errores de negocio) */}
+        {aviso && (
+          <div
+            className={`alert ${aviso.tipo === 'error' ? 'alert-error' : 'alert-warning'}`}
+            role="status"
+            aria-live="polite"
+          >
+            {aviso.texto}
+          </div>
+        )}
+
         {/* Estado de acción */}
         {yaInscrito ? (
-          <div className="alert alert-success" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
-            <CheckCircle2 size={20} style={{ flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <strong>¡Inscripción confirmada!</strong> Tu lugar fue descontado del cupo disponible.
-              <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
-                Folio simulado: <code>{folio || `EV-${evento.id_evento}-${usuario?.matricula || 'BUAP'}`}</code> ·
-                Participante: {usuario?.nombre || 'Usuario Institucional'}
+          <div>
+            <div className="alert alert-success" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
+              <CheckCircle2 size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>¡Inscripción confirmada!</strong> Tu lugar fue descontado del cupo disponible.
+                <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
+                  Folio simulado: <code>{folio || `EV-${evento.id_evento}-${usuario?.matricula || 'BUAP'}`}</code> ·
+                  Participante: {usuario?.nombre || 'Usuario Institucional'}
+                </div>
               </div>
             </div>
+            <button type="button" className="btn btn-danger" onClick={handleCancelar}>
+              <XCircle size={16} /> Cancelar mi inscripción
+            </button>
           </div>
         ) : lleno ? (
           <div className="alert alert-error" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
