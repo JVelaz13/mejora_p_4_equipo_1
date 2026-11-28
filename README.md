@@ -74,12 +74,12 @@ Equipo01_EVENTIA_Practica3/
 
 - Repositorio: https://github.com/Edgardo2501/Equipo01_EVENTIA_Practica3
 - Demo desplegada (línea base P3): https://equipo01-eventia-practica3.vercel.app/
-- Tablero Kanban / Scrum: `[COMPLETAR_URL_DEL_TABLERO]`
-- Documento 4 (PDF): `[COMPLETAR_ENLACE]`
+- Tablero Kanban / Scrum: https://github.com/users/JVelaz13/projects/1/views/2
+- Documento 4 (PDF): "Entregado en plataforma institucional Teams: Equipo01_EVENTIA_Practica4_v1.pdf").
 
 ## Uso de inteligencia artificial
 
-La propuesta de código y pruebas del Sprint 1 se generó con apoyo de **Claude (Anthropic)**. Todo el código debe ser revisado, ejecutado (`npm test`, `npm run build`) y entendido por el equipo antes de integrarse. Prompts, correcciones manuales y verificaciones reales: `[COMPLETAR en el Documento 4]`.
+La propuesta de código y pruebas del Sprint 1 se generó con apoyo de **Claude (Anthropic)**. Todo el código debe ser revisado, ejecutado (`npm test`, `npm run build`) y entendido por el equipo antes de integrarse. Prompts, correcciones manuales y verificaciones reales.
 
 ## Módulos pendientes
 
