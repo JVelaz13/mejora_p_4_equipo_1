@@ -75,7 +75,7 @@ Equipo01_EVENTIA_Practica3/
 - Repositorio: https://github.com/Edgardo2501/Equipo01_EVENTIA_Practica3
 - Demo desplegada (línea base P3): https://equipo01-eventia-practica3.vercel.app/
 - Tablero Kanban / Scrum: https://github.com/users/JVelaz13/projects/1/views/2
-- Documento 4 (PDF): "Entregado en plataforma institucional Teams: Equipo01_EVENTIA_Practica4_v1.pdf").
+- Documento 4 (PDF): "Entregado en plataforma institucional Teams: Equipo01_EVENTIA_Practica4_v1.pdf".
 
 ## Uso de inteligencia artificial
 
