@@ -1,31 +1,27 @@
 import React, { useMemo, useState } from 'react';
-import { Search, MapPin, Calendar, Users, ArrowRight } from 'lucide-react';
+import { Search, MapPin, Calendar, Users, ArrowRight, RotateCcw } from 'lucide-react';
 import { CATEGORIAS_EVENTO } from '../data/mockData';
+import {
+  FILTROS_INICIALES,
+  MODALIDADES,
+  filtrarEventos,
+  hayFiltrosActivos,
+} from '../utils/eventiaLogic';
 
 /**
- * UI-02: Cartelera Pública de Eventos (RF-011, RF-012, RFG-002 / COMP-05)
- * Permite búsqueda en tiempo real, filtros por categoría/disponibilidad y paso en 1 clic a UI-03.
+ * UI-02: Cartelera Pública de Eventos (RF-011, RF-012, RFG-002, RNF-010 / COMP-05)
+ * HU-02: filtro combinado (texto + categoría + modalidad + cupo) y estado vacío con "Limpiar filtros".
+ * La lógica de filtrado vive en src/utils/eventiaLogic.js (funciones puras probadas con Vitest).
  */
 export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDetalle }) {
-  const [busqueda, setBusqueda] = useState('');
-  const [categoria, setCategoria] = useState('Todas');
-  const [soloDisponibles, setSoloDisponibles] = useState(false);
+  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
 
-  const eventosPublicados = useMemo(() => {
-    return eventos
-      .filter((ev) => ev.estado === 'PUBLICADO')
-      .filter((ev) => {
-        const q = busqueda.trim().toLowerCase();
-        const matchTexto =
-          !q ||
-          ev.titulo.toLowerCase().includes(q) ||
-          ev.espacio_nombre.toLowerCase().includes(q) ||
-          ev.organizador.toLowerCase().includes(q);
-        const matchCat = categoria === 'Todas' || ev.categoria === categoria;
-        const matchCupo = !soloDisponibles || ev.cupo_disponible > 0;
-        return matchTexto && matchCat && matchCupo;
-      });
-  }, [eventos, busqueda, categoria, soloDisponibles]);
+  const actualizarFiltro = (campo, valor) => setFiltros((prev) => ({ ...prev, [campo]: valor }));
+  const limpiarFiltros = () => setFiltros(FILTROS_INICIALES);
+
+  const eventosPublicados = useMemo(() => filtrarEventos(eventos, filtros), [eventos, filtros]);
+  const totalPublicados = useMemo(() => eventos.filter((ev) => ev.estado === 'PUBLICADO').length, [eventos]);
+  const filtrosActivos = hayFiltrosActivos(filtros);
 
   const formatFecha = (iso) => {
     const d = new Date(iso);
@@ -55,16 +51,14 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', alignItems: 'end' }}>
           <div>
             <label className="form-label" htmlFor="buscador">Buscar evento, auditorio u organizador</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                id="buscador"
-                type="text"
-                className="input"
-                placeholder="Ej. Arquitecturas, Einstein, Datos..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
-            </div>
+            <input
+              id="buscador"
+              type="text"
+              className="input"
+              placeholder="Ej. Arquitecturas, Einstein, Datos..."
+              value={filtros.busqueda}
+              onChange={(e) => actualizarFiltro('busqueda', e.target.value)}
+            />
           </div>
 
           <div>
@@ -72,8 +66,8 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             <select
               id="filtro-cat"
               className="select"
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value)}
+              value={filtros.categoria}
+              onChange={(e) => actualizarFiltro('categoria', e.target.value)}
             >
               <option value="Todas">Todas las categorías</option>
               {CATEGORIAS_EVENTO.map((c) => (
@@ -82,12 +76,27 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             </select>
           </div>
 
+          <div>
+            <label className="form-label" htmlFor="filtro-mod">Modalidad</label>
+            <select
+              id="filtro-mod"
+              className="select"
+              value={filtros.modalidad}
+              onChange={(e) => actualizarFiltro('modalidad', e.target.value)}
+            >
+              <option value="Todas">Todas las modalidades</option>
+              {MODALIDADES.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingBottom: '0.55rem' }}>
             <input
               id="solo-disponibles"
               type="checkbox"
-              checked={soloDisponibles}
-              onChange={(e) => setSoloDisponibles(e.target.checked)}
+              checked={filtros.soloDisponibles}
+              onChange={(e) => actualizarFiltro('soloDisponibles', e.target.checked)}
               style={{ width: 17, height: 17, accentColor: '#003B5C' }}
             />
             <label htmlFor="solo-disponibles" style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
@@ -95,13 +104,35 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             </label>
           </div>
         </div>
+
+        <p
+          role="status"
+          aria-live="polite"
+          style={{ marginTop: '0.85rem', fontSize: '0.85rem', color: '#475569' }}
+        >
+          Mostrando {eventosPublicados.length} de {totalPublicados} eventos publicados
+        </p>
       </div>
 
-      {/* Listado de tarjetas */}
+      {/* Listado de tarjetas / estado vacío */}
       {eventosPublicados.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }} role="status">
           <Search size={32} color="#64748B" style={{ marginBottom: '0.5rem' }} />
-          <p style={{ color: '#475569' }}>No se encontraron eventos con los filtros seleccionados.</p>
+          <p style={{ color: '#475569' }}>
+            {filtrosActivos
+              ? 'No se encontraron eventos con los filtros seleccionados.'
+              : 'Aún no hay eventos publicados en la cartelera.'}
+          </p>
+          {filtrosActivos && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ marginTop: '0.9rem' }}
+              onClick={limpiarFiltros}
+            >
+              <RotateCcw size={16} /> Limpiar filtros
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid-cards">
@@ -115,7 +146,7 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
               <article key={ev.id_evento} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                    <span className="badge badge-blue">{ev.categoria}</span>
+                    <span className="badge badge-blue">{ev.categoria} · {ev.modalidad}</span>
                     {yaInscrito ? (
                       <span className="badge badge-green">Inscrito</span>
                     ) : lleno ? (
@@ -155,7 +186,7 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
                   style={{ width: '100%', marginTop: '0.9rem' }}
                   onClick={() => onVerDetalle(ev.id_evento)}
                 >
-                  {yaInscrito ? 'Ver comprobante' : lleno ? 'Ver detalle (Sin cupo)' : 'Ver detalle e inscribirme'}
+                  {yaInscrito ? 'Ver inscripción / cancelar' : lleno ? 'Ver detalle (Sin cupo)' : 'Ver detalle e inscribirme'}
                   <ArrowRight size={16} />
                 </button>
               </article>
